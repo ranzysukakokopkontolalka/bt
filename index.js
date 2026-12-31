@@ -7,15 +7,9 @@ import { Boom } from '@hapi/boom'
 import axios from 'axios'
 import sharp from 'sharp'
 import { removeBackgroundFromImageBase64 } from 'remove.bg'
-import { ownerNumber, botName, removeBgApiKey } from './config.js'
+import { ownerNumber, botNumber, botName, removeBgApiKey } from './config.js'
 import { exec } from 'child_process'
 import fs from 'fs'
-import readline from 'readline'
-
-const rl = readline.createInterface({
-  input: process.stdin,
-  output: process.stdout
-})
 
 async function startBot() {
   const { state, saveCreds } = await useMultiFileAuthState('auth')
@@ -25,17 +19,12 @@ async function startBot() {
 
   sock.ev.on('creds.update', saveCreds)
 
-  // ✅ BAGIAN INI SUDAH LOGIN, LANGSUNG JALANKAN BOT
-  if (state.creds.me) {
-    console.log('\n✅ Kredensial sudah ada, bot siap!')
-  } else {
-    // ✅ INPUT NOMOR HANYA DIJALANKAN SATU KALI DI AWAL!
-    rl.question('\n📱 MASUKKAN NOMOR WHATSAPP (contoh: 6281234567890): ', async (nomor) => {
-      const kodePairing = await sock.requestPairingCode(nomor.trim())
-      console.log(`\n🔑 KODE PAIRING KAMU: ${kodePairing}`)
-      console.log('👉 Buka WhatsApp HP → Setelan → Perangkat Tertaut → Hubungkan dengan nomor telepon')
-      rl.close()
-    })
+  // ✅ JIKA BELUM PERNAH LOGIN, MINTA PAIRING CODE MENGGUNAKAN NOMOR DARI config.js
+  if (!state.creds.me) {
+    console.log('\n📱 MEMINTA KODE PAIRING DARI NOMOR YANG ADA DI config.js...')
+    const kodePairing = await sock.requestPairingCode(botNumber.trim())
+    console.log(`\n🔑 KODE PAIRING KAMU: ${kodePairing}`)
+    console.log('👉 Buka WhatsApp HP → Setelan → Perangkat Tertaut → Hubungkan dengan nomor telepon')
   }
 
   sock.ev.on('connection.update', async (update) => {
@@ -149,6 +138,3 @@ async function startBot() {
 }
 
 startBot()
-
-
-
