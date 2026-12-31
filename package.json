@@ -1,0 +1,17 @@
+{
+  "name": "bot-wa-multifungsi",
+  "version": "1.0.0",
+  "description": "Bot Pembelajaran",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "^6.6.0",
+    "@hapi/boom": "^10.0.1",
+    "axios": "^1.6.0",
+    "sharp": "^0.32.6",
+    "remove.bg": "^1.3.0"
+  }
+}
