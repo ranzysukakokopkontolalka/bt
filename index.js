@@ -10,23 +10,32 @@ import { removeBackgroundFromImageBase64 } from 'remove.bg'
 import { ownerNumber, botName, removeBgApiKey } from './config.js'
 import { exec } from 'child_process'
 import fs from 'fs'
+import readline from 'readline'
+
+const rl = readline.createInterface({
+  input: process.stdin,
+  output: process.stdout
+})
 
 async function startBot() {
   const { state, saveCreds } = await useMultiFileAuthState('auth')
   const sock = makeWASocket({
     auth: state
-    // ❌ HAPUS printQRInTerminal: true !!!
   })
 
   sock.ev.on('creds.update', saveCreds)
 
   sock.ev.on('connection.update', async (update) => {
-    const { connection, lastDisconnect, qr } = update
+    const { connection, lastDisconnect } = update
 
-    // ✅ TAMPILKAN QR DI TERMINAL SECARA MANUAL
-    if(qr) {
-      console.log('\n📱 SCAN QR DI BAWAH INI MENGGUNAKAN WHATSAPP KAMU!')
-      console.log(qr)
+    // ✅ PAIRING CODE LOGIN
+    if (!sock.authState.creds.registered) {
+      rl.question('\n📱 MASUKKAN NOMOR WHATSAPP (contoh: 6281234567890): ', async (nomor) => {
+        const kodePairing = await sock.requestPairingCode(nomor.trim())
+        console.log(`\n🔑 KODE PAIRING KAMU: ${kodePairing}`)
+        console.log('👉 Buka WhatsApp → Setelan → Perangkat Tertaut → Hubungkan dengan nomor telepon')
+        rl.close()
+      })
     }
 
     if (connection === 'close') {
