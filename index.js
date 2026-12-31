@@ -1,11 +1,9 @@
 import {
   makeWASocket,
   useMultiFileAuthState,
-  DisconnectReason,
-  delay
+  DisconnectReason
 } from '@whiskeysockets/baileys'
 import { Boom } from '@hapi/boom'
-import random from 'random'
 import axios from 'axios'
 import sharp from 'sharp'
 import { removeBackgroundFromImageBase64 } from 'remove.bg'
@@ -16,20 +14,27 @@ import fs from 'fs'
 async function startBot() {
   const { state, saveCreds } = await useMultiFileAuthState('auth')
   const sock = makeWASocket({
-    auth: state,
-    printQRInTerminal: true
+    auth: state
+    // ❌ HAPUS printQRInTerminal: true !!!
   })
 
   sock.ev.on('creds.update', saveCreds)
 
-  sock.ev.on('connection.update', (update) => {
-    const { connection, lastDisconnect } = update
+  sock.ev.on('connection.update', async (update) => {
+    const { connection, lastDisconnect, qr } = update
+
+    // ✅ TAMPILKAN QR DI TERMINAL SECARA MANUAL
+    if(qr) {
+      console.log('\n📱 SCAN QR DI BAWAH INI MENGGUNAKAN WHATSAPP KAMU!')
+      console.log(qr)
+    }
+
     if (connection === 'close') {
       const shouldReconnect = (lastDisconnect.error instanceof Boom)?.output?.statusCode !== DisconnectReason.loggedOut
-      console.log('Koneksi terputus, mencoba menyambung kembali:', shouldReconnect)
+      console.log('\n🔌 Koneksi terputus, mencoba menyambung kembali:', shouldReconnect)
       if (shouldReconnect) startBot()
     } else if (connection === 'open') {
-      console.log('✅ Bot Berhasil Terhubung!')
+      console.log('\n✅ Bot Berhasil Terhubung ke WhatsApp!')
     }
   })
 
@@ -60,19 +65,16 @@ async function startBot() {
 .ipconfig
 .ping
 
-👥 *GRUP & CHANNEL*
+👥 *GRUP & CHANNEL (KHUSUS OWNER)*
 .creategrup [nama]
 .createchannel [nama]
-
-👑 *ADMIN*
-.setadmin [nomor]
 `
         await sock.sendMessage(pengirim, { text: menu })
       }
 
       // ===================== PERMAINAN =====================
       if (cmd === '.tebakangka') {
-        const angkaRahasia = random.int(1, 10)
+        const angkaRahasia = Math.floor(Math.random() * 10) + 1
         global.tebak = global.tebak || {}
         global.tebak[pengirim] = angkaRahasia
         await sock.sendMessage(pengirim, { text: 'Saya sudah memilih angka 1-10, coba tebak!' })
@@ -91,12 +93,13 @@ async function startBot() {
       }
 
       if (cmd === '.lemparkoin') {
-        const hasil = random.choice(['👑 ANGKA', '🪙 GAMBAR'])
+        const pilihan = ['👑 ANGKA', '🪙 GAMBAR']
+        const hasil = pilihan[Math.floor(Math.random() * pilihan.length)]
         await sock.sendMessage(pengirim, { text: `Hasil lempar koin: ${hasil}` })
       }
 
       if (cmd === '.dadu') {
-        const dadu = random.int(1, 6)
+        const dadu = Math.floor(Math.random() * 6) + 1
         await sock.sendMessage(pengirim, { text: `🎲 Hasil dadu: ${dadu}` })
       }
 
@@ -117,14 +120,12 @@ async function startBot() {
           })
         }
 
-        // Create Grup
         if (cmd.startsWith('.creategrup ')) {
           const namaGrup = teks.replace('.creategrup ', '')
           const grup = await sock.groupCreate(namaGrup, [ownerNumber + '@s.whatsapp.net'])
           await sock.sendMessage(pengirim, { text: `✅ Grup berhasil dibuat!\nNama: ${namaGrup}\nID: ${grup.id}` })
         }
 
-        // Create Channel
         if (cmd.startsWith('.createchannel ')) {
           const namaChannel = teks.replace('.createchannel ', '')
           const channel = await sock.newsletterCreate(namaChannel, 'Channel dibuat oleh bot')
