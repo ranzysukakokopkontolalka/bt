@@ -4,6 +4,7 @@ import {
   DisconnectReason
 } from '@whiskeysockets/baileys'
 import { Boom } from '@hapi/boom'
+import qrcode from 'qrcode-terminal'
 import axios from 'axios'
 import sharp from 'sharp'
 import { removeBackgroundFromImageBase64 } from 'remove.bg'
@@ -20,29 +21,17 @@ async function startBot() {
 
   sock.ev.on('creds.update', saveCreds)
 
-  let pairingCodeRequested = false
-
   sock.ev.on('connection.update', async (update) => {
-    const { connection, lastDisconnect } = update
+    const { connection, lastDisconnect, qr } = update
 
-    console.log('🔄 Connection update:', connection)
+    // ✅ TAMPILKAN QR DI TERMINAL MENGGUNAKAN qrcode-terminal
+    if(qr) {
+      console.log('\n📱 SCAN QR DI BAWAH INI MENGGUNAKAN WHATSAPP HP KAMU!')
+      qrcode.generate(qr, {small: true})
+    }
 
     if (connection === 'open') {
-      console.log('✅ Koneksi WA terbuka!')
-
-      if (!state.creds.me && !pairingCodeRequested) {
-        pairingCodeRequested = true
-        console.log('📱 MEMINTA KODE PAIRING DARI NOMOR YANG ADA DI config.js...')
-
-        try {
-          const kodePairing = await sock.requestPairingCode(botNumber.trim())
-          console.log(`\n🔑 KODE PAIRING KAMU: ${kodePairing}`)
-          console.log('👉 Buka WhatsApp HP → Setelan → Perangkat Tertaut → Hubungkan dengan nomor telepon')
-        } catch (err) {
-          console.error('❌ Gagal mendapatkan kode pairing:', err?.message || err)
-          pairingCodeRequested = false
-        }
-      }
+      console.log('\n✅ Bot Berhasil Terhubung ke WhatsApp!')
     }
 
     if (connection === 'close') {
