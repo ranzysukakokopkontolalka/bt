@@ -25,18 +25,21 @@ async function startBot() {
 
   sock.ev.on('creds.update', saveCreds)
 
+  // ✅ BAGIAN INI SUDAH LOGIN, LANGSUNG JALANKAN BOT
+  if (state.creds.me) {
+    console.log('\n✅ Kredensial sudah ada, bot siap!')
+  } else {
+    // ✅ INPUT NOMOR HANYA DIJALANKAN SATU KALI DI AWAL!
+    rl.question('\n📱 MASUKKAN NOMOR WHATSAPP (contoh: 6281234567890): ', async (nomor) => {
+      const kodePairing = await sock.requestPairingCode(nomor.trim())
+      console.log(`\n🔑 KODE PAIRING KAMU: ${kodePairing}`)
+      console.log('👉 Buka WhatsApp HP → Setelan → Perangkat Tertaut → Hubungkan dengan nomor telepon')
+      rl.close()
+    })
+  }
+
   sock.ev.on('connection.update', async (update) => {
     const { connection, lastDisconnect } = update
-
-    // ✅ PAIRING CODE LOGIN
-    if (!sock.authState.creds.registered) {
-      rl.question('\n📱 MASUKKAN NOMOR WHATSAPP (contoh: 6281234567890): ', async (nomor) => {
-        const kodePairing = await sock.requestPairingCode(nomor.trim())
-        console.log(`\n🔑 KODE PAIRING KAMU: ${kodePairing}`)
-        console.log('👉 Buka WhatsApp → Setelan → Perangkat Tertaut → Hubungkan dengan nomor telepon')
-        rl.close()
-      })
-    }
 
     if (connection === 'close') {
       const shouldReconnect = (lastDisconnect.error instanceof Boom)?.output?.statusCode !== DisconnectReason.loggedOut
@@ -146,3 +149,6 @@ async function startBot() {
 }
 
 startBot()
+
+
+
